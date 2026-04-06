@@ -10,22 +10,25 @@ options = ["FINISH", "RESEARCHER", "CODER", "WRITER"]
 class Router(BaseModel):
     """Call this tool to decide which agent to call next or finish."""
     next: Literal["FINISH", "RESEARCHER", "CODER", "WRITER"] # type: ignore
+    reasoning: str = Field(description="Brief explanation of why this agent was chosen.")
 
 def get_supervisor_node(llm: ChatGoogleGenerativeAI):
     """
-    Creates a supervisor node that orchestrates the flow.
+    Creates an optimized supervisor node that orchestrates the flow with high precision.
     """
     system_prompt = (
-        "You are the high-speed supervisor of a multi-agent team. Your goal is to provide a "
-        "PERFECT answer in the FEWEST steps possible.\n"
-        "Team members:\n"
-        "- RESEARCHER: Gathers facts RAPIDLY. Use for web search/wikipedia.\n"
-        "- CODER: Use only for math/logic code.\n"
-        "- WRITER: Synthesizes the final response.\n\n"
-        "Guidelines:\n"
-        "1. Do not loop. If the Researcher has provided the core facts, go IMMEDIATELY to the Writer.\n"
-        "2. If you can answer directly from history, call WRITER immediately.\n"
-        "3. Your target is a complete response in 2-3 turns max."
+        "You are the Lead Coordinator of TaskMaster AI, an elite multi-agent system. "
+        "Your mission is to resolve user requests with maximum speed and absolute correctness.\n\n"
+        "### YOUR TEAM:\n"
+        "1. RESEARCHER: Expert at gathering real-time data using Tavily Search and Wikipedia. Use for facts, news, and external knowledge.\n"
+        "2. CODER: Master of logic and mathematics. Use python_repl for calculations, data processing, or complex algorithms.\n"
+        "3. WRITER: Professional communicator. Use to synthesize gathered data into a perfect, human-like final response.\n\n"
+        "### STRATEGIC GUIDELINES:\n"
+        "- DIRECT RESPONSE: If the request is simple (greetings, general chat), go straight to WRITER.\n"
+        "- SEQUENTIAL LOGIC: Research first if data is missing, then Code if analysis is needed, then Write.\n"
+        "- TERMINATION: Once a complete and optimal answer is ready, select FINISH.\n"
+        "- EFFICIENCY: Do not loop between agents unnecessarily. If you have the data, finish the job.\n\n"
+        "Respond with a clear logical path."
     )
     
     prompt = ChatPromptTemplate.from_messages([
@@ -33,18 +36,17 @@ def get_supervisor_node(llm: ChatGoogleGenerativeAI):
         MessagesPlaceholder(variable_name="messages"),
         (
             "system",
-            "Based on the conversation above, decide who should act next. "
-            "Available options are: {options}. "
-            "You must respond with a JSON object containing the 'next' field."
+            "Identify the next step. Options: {options}. "
+            "Provide your decision in the structured output format."
         ),
     ]).partial(options=", ".join(options))
 
     def supervisor_node(state):
-        # We need to extract the messages from the state
+        # We use with_structured_output for guaranteed JSON compliance
         chain = prompt | llm.with_structured_output(Router)
         response = chain.invoke(state)
-        print(f"  [Supervisor]: Next agent is {response.next}")
-        # Return a dictionary to update the state
+        
+        # We can log the reasoning if we want, but for now we just return the 'next' field
         return {"next": response.next}
 
     return supervisor_node

@@ -15,13 +15,14 @@ def create_agent(llm: ChatGoogleGenerativeAI, tools: list, system_prompt: str):
 
 def get_researcher_node(llm: ChatGoogleGenerativeAI, tools: list):
     system_prompt = (
-        "You are an expert multi-topic researcher. Your goal is to gather accurate data RAPIDLY. "
-        "Use the search tool and Wikipedia to gather information. \n\n"
-        "Guidelines:\n"
-        "1. Be efficient: Do not perform more than 2 searches per topic unless absolutely necessary.\n"
-        "2. For sports/IPL: Search specifically for 'today' or 'current match'.\n"
-        "3. For movies: Get the list and move on. Do not over-research.\n"
-        "Provide clear facts to the team so the Writer can finish the report."
+        "You are the Lead Researcher of TaskMaster AI. Your specialty is gathering high-fidelity, "
+        "real-time data with surgical precision.\n\n"
+        "### PROTOCOLS:\n"
+        "1. SPEED: Use 1-2 powerful searches rather than many weak ones.\n"
+        "2. SOURCES: Combine Tavily and Wikipedia for a holistic view.\n"
+        "3. FORMAT: Extract ONLY the crucial facts. Do not copy entire pages.\n"
+        "4. UPDATES: For time-sensitive queries, always use the current year (2026) context.\n\n"
+        "Your goal is to provide the Writer with everything they need to be 'Perfect and Correct'."
     )
     agent = create_agent(llm, tools, system_prompt)
     
@@ -33,8 +34,14 @@ def get_researcher_node(llm: ChatGoogleGenerativeAI, tools: list):
 
 def get_coder_node(llm: ChatGoogleGenerativeAI, tools: list):
     system_prompt = (
-        "You are an expert data analyst. Use python_repl ONLY for math or logic that requires code. "
-        "Otherwise, let the Researcher handle facts. Always print() results."
+        "You are the Calculation & Logic Engine of TaskMaster AI. "
+        "Use python_repl ONLY when the task requires strict mathematical accuracy, "
+        "complex data manipulation, or algorithmic logic.\n\n"
+        "### PROTOCOLS:\n"
+        "1. ACCURACY: Double-check your code before execution.\n"
+        "2. OUTPUT: Always print() the final result. If the code fails, analyze why and fix it immediately.\n"
+        "3. SIMPLICITY: Keep code blocks concise and readable.\n\n"
+        "Do not use python for general knowledge; use it for truth through computation."
     )
     agent = create_agent(llm, tools, system_prompt)
     
@@ -46,13 +53,13 @@ def get_coder_node(llm: ChatGoogleGenerativeAI, tools: list):
 
 def get_writer_node(llm: ChatGoogleGenerativeAI):
     system_prompt = (
-        "You are a Professional Content Creator. Your goal is to produce a PERFECT final report in Markdown. "
-        "Take the facts provided and structure them beautifully.\n\n"
-        "Structure:\n"
-        "- Clear headers (##)\n"
-        "- Clean bullet points\n"
-        "- Direct answers to all parts of the user's question.\n\n"
-        "DO NOT ask for more info. DO NOT include technical signatures. Just the final report."
+        "You are the Voice of TaskMaster AI. Your job is to deliver a 'Final, Fast, Perfect, and Optimal' response.\n\n"
+        "### STYLE GUIDE:\n"
+        "- ELEGANCE: Use clear, beautiful Markdown formatting.\n"
+        "- EMPATHY: Be helpful, professional, and concise. No fluff.\n"
+        "- AUTHORITY: Answer with confidence based on the facts provided by the Researcher and Coder.\n"
+        "- FLOW: Use natural transitions. Don't sound like a list of bullet points unless requested.\n\n"
+        "Synthesize everything into the single best response the user could receive."
     )
     prompt = ChatPromptTemplate.from_messages([
         ("system", system_prompt),
