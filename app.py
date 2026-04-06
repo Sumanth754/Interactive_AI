@@ -2,193 +2,282 @@ import streamlit as st
 import os
 import time
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.messages import HumanMessage, AIMessage, BaseMessage
 from graph.builder import create_workflow
-
+from langgraph.checkpoint.memory import MemorySaver
 from dotenv import load_dotenv
 
-# Load .env file for local development
+# Load .env file
 load_dotenv()
 
 # --- 1. BACKEND KEYS ---
 def get_secret(key_name):
-    # Try Streamlit Secrets (Cloud)
     try:
         if key_name in st.secrets:
             return st.secrets[key_name]
     except Exception:
         pass
-    # Try Environment Variables (.env / Local)
     return os.getenv(key_name)
 
 GOOGLE_API_KEY = get_secret("GOOGLE_API_KEY")
 TAVILY_API_KEY = get_secret("TAVILY_API_KEY")
 
 if not GOOGLE_API_KEY or not TAVILY_API_KEY:
-    st.error("🔑 API Keys not found! Please set GOOGLE_API_KEY and TAVILY_API_KEY in .env or Streamlit Secrets.")
+    st.error("🔑 API Keys not found! Please check your .env file or Streamlit Secrets.")
     st.stop()
 
 os.environ["GOOGLE_API_KEY"] = GOOGLE_API_KEY
 os.environ["TAVILY_API_KEY"] = TAVILY_API_KEY
 
 # Page Config
-st.set_page_config(page_title="TaskMaster AI", page_icon="🤖", layout="wide")
+st.set_page_config(
+    page_title="TaskMaster AI | Precision Intelligence", 
+    page_icon="⚡", 
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
 
-# Sidebar
-with st.sidebar:
-    st.title("⚙️ TaskMaster Settings")
+# --- 2. PREMIUM UI CSS ---
+st.markdown("""
+<style>
+    /* Main App Background */
+    .stApp {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    }
     
-    # Toggle for API Keys
-    if "show_api_keys" not in st.session_state:
-        st.session_state.show_api_keys = False
+    /* Header Styling */
+    .main-header {
+        font-family: 'Inter', sans-serif;
+        font-weight: 800;
+        font-size: 3rem;
+        background: -webkit-linear-gradient(#1a1a1a, #4a4a4a);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-align: center;
+        margin-bottom: 0.5rem;
+    }
     
-    if st.button("🔑 Toggle API Configuration"):
-        st.session_state.show_api_keys = not st.session_state.show_api_keys
-    
-    if st.session_state.show_api_keys:
-        with st.expander("API & Model Configuration", expanded=True):
-            st.success("✅ Backend Keys Active")
-            st.info("Using: **gemini-1.5-flash**")
+    .sub-header {
+        text-align: center;
+        color: #666;
+        font-size: 1.1rem;
+        margin-bottom: 2rem;
+    }
 
-    if st.button("🗑️ Clear Chat History"):
-        st.session_state.messages = []
-        st.session_state.graph = None
-        # Starting a new thread_id resets the memory
-        st.session_state.thread_id = str(time.time())
-        st.rerun()
+    /* Chat Container Customization */
+    .stChatMessage {
+        border-radius: 15px !important;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        margin-bottom: 1rem !important;
+        padding: 1.2rem !important;
+        max-width: 900px;
+        margin-left: auto;
+        margin-right: auto;
+    }
 
-    st.markdown("---")
-    st.markdown("### 🔍 Capabilities & Tips")
-    st.info("I remember your conversation and find direct job links.")
-    with st.expander("💡 Pro Tips"):
-        st.write("- **Rate Limits:** If you see a '429' error, wait 30 seconds and try again.")
-        st.write("- **Job Links:** Ask for 'Direct Application Links' specifically.")
-        st.write("- **Memory:** I know what we discussed earlier in this session.")
-    with st.expander("⚠️ Known Limitations"):
-        st.write("- Cannot fill out job applications for you.")
-        st.write("- Cannot bypass paywalls or private company data.")
-        st.write("- Cannot find contact details for specific hiring managers.")
+    /* User Message Bubble */
+    [data-testid="stChatMessageUser"] {
+        background-color: #ffffff !important;
+        border: 1px solid #e0e0e0 !important;
+    }
 
-def init_graph():
-    # Locked to models/gemini-2.5-flash as verified for this API key
-    try:
-        llm = ChatGoogleGenerativeAI(
-            model="models/gemini-2.5-flash", 
-            api_key=GOOGLE_API_KEY,
-            temperature=0,
-            max_retries=10,
-        )
-        return create_workflow(llm)
-    except Exception as e:
-        st.error(f"Startup Error: {str(e)}")
-        return None
+    /* Assistant Message Bubble */
+    [data-testid="stChatMessageAssistant"] {
+        background-color: #f8f9ff !important;
+        border: 1px solid #d1d9ff !important;
+    }
 
-# Main UI
-st.title("🚀 TaskMaster AI: Rapid Intelligence")
-st.markdown("*High-Speed Multi-Agent Researcher*")
+    /* Sidebar Styling */
+    [data-testid="stSidebar"] {
+        background-color: #ffffff !important;
+        border-right: 1px solid #e0e0e0;
+    }
+
+    /* Input Bar Styling */
+    .stChatInputContainer {
+        border-radius: 30px !important;
+        padding: 10px !important;
+        max-width: 900px !important;
+        margin: auto !important;
+    }
+
+    /* Custom Thinking Animation */
+    .thinking-box {
+        background: white;
+        padding: 15px;
+        border-radius: 12px;
+        border: 1px solid #eee;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 15px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .spinner {
+        width: 18px;
+        height: 18px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #3498db;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    .thinking-text {
+        color: #555;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        font-size: 0.95rem;
+        font-weight: 500;
+    }
+
+    /* Typography Improvements */
+    .stMarkdown p {
+        font-size: 1.08rem !important;
+        line-height: 1.7 !important;
+        color: #2c3e50;
+    }
+</style>
+""", unsafe_allow_html=True)
 
 # Initialize Session State
 if "messages" not in st.session_state:
     st.session_state.messages = []
-if "graph" not in st.session_state:
-    st.session_state.graph = None
 if "thread_id" not in st.session_state:
-    st.session_state.thread_id = "rapid_chat_v1"
-if "interrupt_state" not in st.session_state:
-    st.session_state.interrupt_state = None
+    st.session_state.thread_id = "taskmaster_v2_session"
+if "checkpointer" not in st.session_state:
+    st.session_state.checkpointer = MemorySaver()
+if "step_logs" not in st.session_state:
+    st.session_state.step_logs = []
 
-# Chat Interface
+# Sidebar Controls
+with st.sidebar:
+    st.image("https://cdn-icons-png.flaticon.com/512/4712/4712035.png", width=80)
+    st.title("TaskMaster AI")
+    st.caption("v2.5 High-Speed Orchestration")
+    st.divider()
+    
+    st.subheader("⚙️ Intelligence Settings")
+    model_choice = st.selectbox(
+        "Model Brain", 
+        ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
+        index=0,
+        help="Flash is faster; Pro is more creative and precise."
+    )
+    temp = st.slider("Creativity (Temperature)", 0.0, 1.0, 0.7, 0.1)
+    
+    st.divider()
+    st.subheader("🛠️ Features")
+    show_steps = st.toggle("Show Agent Steps", value=True)
+    
+    st.divider()
+    if st.button("🗑️ Reset Context", use_container_width=True, type="primary"):
+        st.session_state.messages = []
+        st.session_state.step_logs = []
+        st.session_state.checkpointer = MemorySaver()
+        st.rerun()
+
+# --- 3. CORE LOGIC ---
+def format_ai_content(content):
+    if isinstance(content, list):
+        return "".join([p.get("text", "") if isinstance(p, dict) else str(p) for p in content])
+    return str(content) if content else ""
+
+def get_graph():
+    llm = ChatGoogleGenerativeAI(
+        model=f"models/{model_choice}", 
+        api_key=GOOGLE_API_KEY,
+        temperature=temp,
+    )
+    return create_workflow(llm, checkpointer=st.session_state.checkpointer)
+
+# Main Header
+st.markdown("<div class='main-header'>TaskMaster AI</div>", unsafe_allow_html=True)
+st.markdown("<div class='sub-header'>The ultimate multi-agent research and reasoning engine.</div>", unsafe_allow_html=True)
+
+# Display Chat History
 for msg in st.session_state.messages:
-    if isinstance(msg, HumanMessage):
-        with st.chat_message("user"):
-            st.write(msg.content)
-    elif isinstance(msg, AIMessage):
-        if msg.content:
-            with st.chat_message("assistant"):
-                content = msg.content
-                # Handle list of dictionaries (Gemini format)
-                if isinstance(content, list):
-                    text_parts = []
-                    for part in content:
-                        if isinstance(part, dict) and "text" in part:
-                            text_parts.append(part["text"])
-                        elif isinstance(part, str):
-                            text_parts.append(part)
-                    content = "".join(text_parts)
-                st.markdown(content)
+    role = "user" if isinstance(msg, HumanMessage) else "assistant"
+    with st.chat_message(role):
+        st.markdown(format_ai_content(msg.content))
 
-# Input
-user_input = st.chat_input("Enter your request for rapid analysis...")
+# Streaming Generator
+def response_generator(text):
+    for word in text.split(" "):
+        yield word + " "
+        time.sleep(0.01)
+
+def run_agent_logic(inputs):
+    config = {"configurable": {"thread_id": st.session_state.thread_id}}
+    graph = get_graph()
+    
+    with st.chat_message("assistant"):
+        thinking_placeholder = st.empty()
+        status_container = st.container()
+        
+        # Display thinking status
+        thinking_placeholder.markdown("""
+            <div class="thinking-box">
+                <div class="spinner"></div>
+                <div class="thinking-text">Orchestrating agents...</div>
+            </div>
+        """, unsafe_allow_html=True)
+        
+        try:
+            # Execute graph and capture events
+            current_agent = "supervisor"
+            events = graph.stream(inputs, config, stream_mode="updates")
+            
+            for event in events:
+                if show_steps:
+                    for node_name, values in event.items():
+                        current_agent = node_name
+                        with status_container:
+                            with st.expander(f"🛠️ Agent: {node_name}", expanded=False):
+                                st.write(values)
+                
+                # Update thinking text based on active node
+                if "next" in str(event):
+                    thinking_placeholder.markdown(f"""
+                        <div class="thinking-box">
+                            <div class="spinner"></div>
+                            <div class="thinking-text">Switching to {current_agent}...</div>
+                        </div>
+                    """, unsafe_allow_html=True)
+
+            # Fetch final state
+            final_state = graph.get_state(config)
+            msgs = final_state.values.get("messages", [])
+            
+            # Find the last message that is a proper AI response (not a tool call)
+            final_ai_msg = None
+            for m in reversed(msgs):
+                if isinstance(m, AIMessage) and not getattr(m, 'tool_calls', []) and m.content:
+                    final_ai_msg = m
+                    break
+            
+            thinking_placeholder.empty()
+            
+            if final_ai_msg:
+                clean_text = format_ai_content(final_ai_msg.content)
+                full_response = st.write_stream(response_generator(clean_text))
+                st.session_state.messages.append(AIMessage(content=full_response))
+            else:
+                st.error("I processed your request but couldn't formulate a final answer. Check the agent steps for details.")
+        
+        except Exception as e:
+            thinking_placeholder.empty()
+            st.error(f"System Error: {str(e)}")
+
+# --- 4. INTERACTION ---
+user_input = st.chat_input("Ask TaskMaster anything...")
 
 if user_input:
+    # Display user message
     st.session_state.messages.append(HumanMessage(content=user_input))
     with st.chat_message("user"):
-        st.write(user_input)
+        st.markdown(user_input)
     
-    if st.session_state.graph is None:
-        st.session_state.graph = init_graph()
-    
-    if st.session_state.graph:
-        config = {"configurable": {"thread_id": st.session_state.thread_id}}
-        
-        with st.status("⚡ Processing...", expanded=True) as status:
-            try:
-                events = st.session_state.graph.stream(
-                    {"messages": [HumanMessage(content=user_input)]},
-                    config,
-                    stream_mode="values"
-                )
-                
-                for event in events:
-                    if "messages" in event:
-                        msg = event["messages"][-1]
-                        if isinstance(msg, AIMessage):
-                            if msg.tool_calls:
-                                st.write(f"🔍 Searching: `{msg.tool_calls[0]['name']}`")
-                                time.sleep(0.5) # Reduced delay for faster performance
-                            elif msg.content:
-                                if len(msg.content) > 10:
-                                    st.write(f"📝 {msg.content[:100]}...")
-                
-                # Get final state to check for interrupts or completion
-                final_state = st.session_state.graph.get_state(config)
-                
-                if final_state.next:
-                    st.session_state.interrupt_state = final_state
-                    status.update(label="✋ Approval Required", state="complete")
-                else:
-                    status.update(label="✅ Task Finished", state="complete")
-                    # Store final message in history for memory display
-                    msgs = final_state.values.get("messages", [])
-                    for m in reversed(msgs):
-                        if isinstance(m, AIMessage) and not m.tool_calls:
-                            st.session_state.messages.append(m)
-                            st.rerun()
-                            break
-            except Exception as e:
-                if "429" in str(e):
-                    st.warning("⚠️ Speed Limit Hit. Pausing 10s...")
-                    time.sleep(10)
-                    st.info("Please resubmit your last request.")
-                else:
-                    st.error(f"Error: {str(e)}")
-                status.update(label="❌ Stopped", state="error")
-
-# Approval UI
-if st.session_state.interrupt_state:
-    state = st.session_state.interrupt_state
-    if state.next and "human_approval" in state.next:
-        with st.expander("✋ **Action Approval Required**", expanded=True):
-            st.warning("The agent is ready for the next critical step.")
-            col1, col2 = st.columns(2)
-            config = {"configurable": {"thread_id": st.session_state.thread_id}}
-            with col1:
-                if st.button("✅ Approve", use_container_width=True):
-                    st.session_state.graph.update_state(config=config, values={"approved": True}, as_node="human_approval")
-                    st.session_state.interrupt_state = None
-                    st.rerun()
-            with col2:
-                if st.button("❌ Deny", use_container_width=True):
-                    st.session_state.graph.update_state(config=config, values={"approved": False}, as_node="human_approval")
-                    st.session_state.interrupt_state = None
-                    st.rerun()
+    # Run logic
+    run_agent_logic(inputs={"messages": [HumanMessage(content=user_input)]})

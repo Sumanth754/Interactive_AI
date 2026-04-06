@@ -1,71 +1,70 @@
-# 🚀 TaskMaster AI: Rapid Intelligence
+# ⚡ TaskMaster AI: Precision Intelligence (v2.5)
 
-TaskMaster AI is a high-speed, multi-agent researcher built with LangGraph and Streamlit. It leverages Google Gemini 2.5 Flash for rapid analysis and integrates Tavily Search and Wikipedia for real-time information retrieval.
+**TaskMaster AI** is a state-of-the-art, multi-agent orchestrator designed for absolute speed and factual correctness. Powered by **Google Gemini 2.5 Flash** and **LangGraph**, it coordinates a team of specialized agents to research, calculate, and synthesize perfect responses.
+
+---
 
 ## ✨ Features
-- **Multi-Agent Workflow**: Powered by LangGraph for structured reasoning.
-- **Real-Time Search**: Integrated Tavily Search for the latest web data.
-- **Knowledge Base**: Wikipedia integration for factual summaries.
-- **Stateful Memory**: Remembers conversation context across the session.
-- **Human-in-the-Loop**: Built-in approval mechanisms for critical tasks.
+- **Elite Multi-Agent Team**: 
+  - 🔍 **Researcher**: Real-time web data via Tavily and Wikipedia.
+  - 💻 **Coder**: High-precision mathematical and logical computation.
+  - ✍️ **Writer**: Synthesizes data into elegant, human-like responses.
+- **Premium UI**: Ultra-modern Streamlit interface with a futuristic aesthetic.
+- **Stateful Intelligence**: Persistent memory across conversations.
+- **Transparent Execution**: View internal agent logs and reasoning in real-time.
 
 ## 🛠️ Tech Stack
-- **LLM**: Google Gemini 2.5 Flash
-- **Framework**: LangGraph, LangChain
-- **UI**: Streamlit
-- **Tools**: Tavily Search, Wikipedia API
+- **Core Engine**: LangGraph, LangChain
+- **Brain**: Google Gemini 2.5 (Flash/Pro)
+- **Interface**: Streamlit (Premium CSS)
+- **Tools**: Tavily Search, Wikipedia, Python REPL
 
 ---
 
-## 📥 Local Setup
+## 🚀 Quick Start Guide
 
-1. **Clone the Repository**
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/TaskMasterAI.git
-   cd TaskMasterAI
-   ```
+### 1. Prerequisites
+- Python 3.9+ installed.
+- API Keys for [Google Gemini](https://aistudio.google.com/) and [Tavily](https://tavily.com/).
 
-2. **Create a Virtual Environment**
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: .\venv\Scripts\activate
-   ```
+### 2. Setup Environment
+```bash
+# Clone the repository
+git clone https://github.com/YOUR_USERNAME/TaskMasterAI.git
+cd TaskMasterAI
 
-3. **Install Dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+# Create and activate virtual environment
+python -m venv venv
+.\venv\Scripts\activate  # Windows
+source venv/bin/activate  # Mac/Linux
 
-4. **Configure Environment Variables**
-   Create a `.env` file in the root directory:
-   ```env
-   GOOGLE_API_KEY=your_gemini_api_key_here
-   TAVILY_API_KEY=your_tavily_api_key_here
-   ```
+# Install dependencies
+pip install -r requirements.txt
+```
 
-5. **Run the Application**
-   ```bash
-   streamlit run app.py
-   ```
+### 3. Configuration
+Create a `.env` file in the root directory:
+```env
+GOOGLE_API_KEY=AIzaSy... (Your Key)
+TAVILY_API_KEY=tvly-... (Your Key)
+```
 
----
-
-## ☁️ Deployment (Streamlit Cloud)
-
-1. **Push to GitHub**: Upload your code to a public or private repository.
-2. **Connect to Streamlit Cloud**:
-   - Go to [share.streamlit.io](https://share.streamlit.io/).
-   - Connect your GitHub repo.
-3. **Configure Secrets**:
-   In the Streamlit Cloud dashboard, go to **Settings > Secrets** and paste your keys:
-   ```toml
-   GOOGLE_API_KEY = "your_gemini_api_key_here"
-   TAVILY_API_KEY = "your_tavily_api_key_here"
-   ```
-4. **Deploy**: Click "Deploy" and your app will be live!
+### 4. Run Application
+```bash
+streamlit run app.py
+```
 
 ---
 
-## 🔒 Security
-- **Never commit your `.env` file** to GitHub. It is already added to `.gitignore`.
-- Use **Streamlit Secrets** or **Environment Variables** for production keys.
+## 🏗️ Architectural Excellence
+TaskMaster AI uses a **Supervisor-Worker** design pattern:
+1. **Supervisor**: Analyzes the user request and routes it to the correct specialist.
+2. **Workers**: Execute tasks using specific tools (Search, Code, Synthesis).
+3. **Loop**: The system iterates until a "Perfect and Correct" answer is achieved.
+
+---
+
+## 🔒 Security & Optimization
+- **Optimized Prompts**: Surgical system instructions for zero-fluff responses.
+- **Model Selection**: Switch between **Flash** (Speed) and **Pro** (Precision) in the sidebar.
+- **Fast Streaming**: Word-by-word response rendering for an elite feel.
